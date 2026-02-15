@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy 4th Birthday, My Love</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        /* --- CORE STYLES --- */
+        :root {
+            --bg-dark: #050005;        /* Deepest Black */
+            --bg-romance: #1a000d;     /* Deep Velvet */
+            --accent-red: #8a001a;     /* Dark Crimson */
+            --accent-pink: #ff4d6d;    /* Neon Pink for "Cute" pop */
+            --text-gold: #ffd700;
+            --text-white: #f0f0f0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-white);
+            overflow: hidden; /* No scrolling, purely cinematic transitions */
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* 3D Background Container */
+        #canvas-container {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            /* A subtle gradient behind the 3D particles */
+            background: radial-gradient(circle at center, #2e0000 0%, #000000 100%);
+        }
+
+        /* Pages (Sections) */
+        .page {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            text-align: center;
+            padding: 20px;
+            transition: opacity 0.5s;
+        }
+
+        .page.active {
+            opacity: 1;
+            visibility: visible;
+            z-index: 10;
+        }
+
+        /* Typography */
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 3rem;
+            color: var(--text-white);
+            text-shadow: 0 0 20px var(--accent-red);
+            margin-bottom: 20px;
+            line-height: 1.2;
+        }
+
+        p {
+            font-size: 1.1rem;
+            max-width: 600px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            color: #ddd;
+        }
+
+        /* Buttons */
+        .btn-next {
+            padding: 15px 40px;
+            border: 1px solid var(--accent-pink);
+            background: transparent;
+            color: var(--accent-pink);
+            font-family: 'Playfair Display', serif;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: 0.3s;
+            border-radius: 50px;
+            box-shadow: 0 0 15px rgba(255, 77, 109, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 20px;
+        }
+
+        .btn-next:hover {
+            background: var(--accent-pink);
+            color: var(--bg-dark);
+            box-shadow: 0 0 30px var(--accent-pink);
+            transform: scale(1.05);
+        }
+
+        /* --- SECTION SPECIFIC STYLES --- */
+
+        /* Page 3: Timeline */
+        .timeline-container { display: flex; gap: 15px; margin-bottom: 30px; flex-wrap: wrap; justify-content: center; }
+        .milestone { 
+            background: rgba(255,255,255,0.05); 
+            padding: 15px; 
+            border-radius: 10px; 
+            border: 1px solid var(--accent-red);
+            width: 80px;
+        }
+        .highlight-year { font-size: 1.8rem; color: var(--accent-pink); font-family: 'Playfair Display'; }
+
+        /* Page 4: Scratch Card / Rub Effect */
+        .secret-message-box {
+            position: relative;
+            width: 90%; max-width: 400px; height: 150px;
+            background: rgba(0,0,0,0.6);
+            border: 1px solid var(--accent-red);
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 15px;
+            overflow: hidden;
+            cursor: grab;
+            user-select: none;
+        }
+        .secret-text {
+            font-family: 'Playfair Display';
+            font-size: 1.4rem;
+            color: var(--accent-pink);
+            z-index: 1;
+            padding: 20px;
+        }
+        .blur-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-romance); /* Covers the text */
+            display: flex; align-items: center; justify-content: center;
+            z-index: 2;
+            transition: opacity 1.5s ease;
+            color: #aaa;
+            font-style: italic;
+        }
+
+        /* Page 5: Flip Cards */
+        .cards-container { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+        .card { width: 140px; height: 180px; perspective: 1000px; cursor: pointer; }
+        .card-inner {
+            position: relative; width: 100%; height: 100%;
+            text-align: center; transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .card.flipped .card-inner { transform: rotateY(180deg); }
+        .card-front, .card-back {
+            position: absolute; width: 100%; height: 100%;
+            backface-visibility: hidden;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 10px;
+            border: 1px solid var(--accent-pink);
+            box-shadow: 0 0 10px rgba(255, 77, 109, 0.2);
+            padding: 10px;
+        }
+        .card-front { background: rgba(0,0,0,0.8); color: var(--accent-pink); font-size: 2.5rem; }
+        .card-back { background: var(--accent-red); color: white; transform: rotateY(180deg); font-size: 0.9rem; }
+
+        /* Page 6: Cake & Candle */
+        .cake-container { position: relative; margin-top: 50px; cursor: pointer; transform: scale(1.2); }
+        .cake-body { width: 150px; height: 100px; background: #5d4037; border-radius: 10px 10px 0 0; position: relative; margin: 0 auto; }
+        .cake-icing { width: 160px; height: 40px; background: var(--accent-pink); border-radius: 20px; position: absolute; top: -15px; left: -5px; }
+        .candle { width: 12px; height: 40px; background: white; position: absolute; top: -40px; left: 50%; transform: translateX(-50%); }
+        .flame {
+            width: 15px; height: 25px;
+            background: #ff9800;
+            border-radius: 50% 50% 20% 20%;
+            position: absolute; top: -25px; left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 0 10px #ff9800, 0 0 20px red;
+            animation: flicker 0.1s infinite alternate;
+            transition: opacity 1s;
+        }
+        .flame.out { opacity: 0; }
+        @keyframes flicker { 0% { transform: translateX(-50%) scale(1); opacity: 0.9; } 100% { transform: translateX(-50%) scale(1.1); opacity: 1; } }
+
+        /* Music Toggle Button (Bottom Corner) */
+        .music-control {
+            position: fixed; bottom: 20px; right: 20px;
+            color: #777; font-size: 0.8rem; cursor: pointer;
+            z-index: 100;
+        }
+
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop>
+        <source src="https://actions.google.com/sounds/v1/celebrations/happy_birthday.ogg" type="audio/ogg">
+        </audio>
+    <div class="music-control" onclick="toggleMusic()">🎵 Music On/Off</div>
+
+    <div id="canvas-container"></div>
+
+    <section id="p1" class="page active">
+        <p style="font-style: italic; color: #aaa;">Is it really 4 years already?</p>
+        <h1>A Universe<br>Just For You</h1>
+        <p>I built this little world to show you how much you mean to me.</p>
+        <button class="btn-next" onclick="startExperience()">Enter Our World</button>
+    </section>
+
+    <section id="p2" class="page">
+        <h1 style="color:var(--accent-pink)">Happy Birthday<br>My Love</h1>
+        <p>Another year around the sun, and you shine brighter than any star in this galaxy.</p>
+        <p style="font-size: 0.9rem; opacity: 0.7;">Celebrating you is my favorite thing to do.</p>
+        <button class="btn-next" onclick="nextPage(3)">See Our Journey</button>
+    </section>
+
+    <section id="p3" class="page">
+        <h1>4 Years of Magic</h1>
+        <div class="timeline-container">
+            <div class="milestone">
+                <div class="highlight-year">1</div>
+                <p style="font-size:0.7rem; margin:0;">The Start</p>
+            </div>
+            <div class="milestone">
+                <div class="highlight-year">2</div>
+                <p style="font-size:0.7rem; margin:0;">Closer</p>
+            </div>
+            <div class="milestone">
+                <div class="highlight-year">3</div>
+                <p style="font-size:0.7rem; margin:0;">Stronger</p>
+            </div>
+            <div class="milestone" style="border-color: var(--accent-pink); box-shadow: 0 0 10px var(--accent-pink);">
+                <div class="highlight-year">4</div>
+                <p style="font-size:0.7rem; margin:0;">Forever</p>
+            </div>
+        </div>
+        <p>Every birthday with you is my favorite chapter.</p>
+        <button class="btn-next" onclick="nextPage(4)">Read My Heart</button>
+    </section>
+
+    <section id="p4" class="page">
+        <h1>A Hidden Message</h1>
+        <p>Some feelings run deep. Rub the box to reveal them.</p>
+        
+        <div class="secret-message-box" onmousemove="revealMessage()" ontouchmove="revealMessage()">
+            <div class="blur-overlay" id="blur-layer">
+                <span>( Rub Gently Here )</span>
+            </div>
+            <div class="secret-text">
+                "In the chaos of the world,<br>you are my only calm.<br>I love you darkly, deeply,<br>and endlessly."
+            </div>
+        </div>
+        <button class="btn-next" onclick="nextPage(5)" style="margin-top: 30px;">Why I Love You</button>
+    </section>
+
+    <section id="p5" class="page">
+        <h1>Why You?</h1>
+        <p>Tap the cards to see why my heart beats for you.</p>
+        <div class="cards-container">
+            <div class="card" onclick="this.classList.toggle('flipped')">
+                <div class="card-inner">
+                    <div class="card-front">✨</div>
+                    <div class="card-back">Your Smile<br>It lights up my darkest days.</div>
+                </div>
+            </div>
+            <div class="card" onclick="this.classList.toggle('flipped')">
+                <div class="card-inner">
+                    <div class="card-front">❤️</div>
+                    <div class="card-back">Your Heart<br>So kind, so pure, so loving.</div>
+                </div>
+            </div>
+            <div class="card" onclick="this.classList.toggle('flipped')">
+                <div class="card-inner">
+                    <div class="card-front">🔥</div>
+                    <div class="card-back">Attraction<br>4 years and I'm still obsessed.</div>
+                </div>
+            </div>
+        </div>
+        <button class="btn-next" onclick="nextPage(6)">Make a Wish</button>
+    </section>
+
+    <section id="p6" class="page">
+        <h1>Make a Wish</h1>
+        <p>Close your eyes, think of us, and tap the flame to blow it out.</p>
+        
+        <div class="cake-container" onclick="blowCandle()">
+            <div class="candle">
+                <div class="flame" id="flame"></div>
+            </div>
+            <div class="cake-icing"></div>
+            <div class="cake-body"></div>
+        </div>
+        
+        <button id="btn-after-cake" class="btn-next" onclick="nextPage(7)" style="opacity:0; pointer-events:none;">Claim Gift</button>
+    </section>
+
+    <section id="p7" class="page">
+        <h1>Here's to a Lifetime More</h1>
+        <p>You are my best gift.</p>
+        <h2 style="color: var(--text-gold); margin-top: 20px;">I Love You ❤️</h2>
+        <button class="btn-next" onclick="alert('Now give her a big hug! ❤️')">Open Physical Gift</button>
+    </section>
+
+    <script>
+        /* --- LOGIC & ANIMATION --- */
+
+        // 1. MUSIC CONTROL
+        const music = document.getElementById('bg-music');
+        music.volume = 0.6; // Not too loud
+
+        function startExperience() {
+            // Play music on first interaction
+            if (music.paused) {
+                music.play().catch(e => console.log("Audio waiting for interaction"));
+            }
+            nextPage(2);
+        }
+
+        function toggleMusic() {
+            if (music.paused) music.play();
+            else music.pause();
+        }
+
+        // 2. PAGE TRANSITIONS (GSAP)
+        function nextPage(pageNumber) {
+            const current = document.querySelector('.page.active');
+            const next = document.getElementById('p' + pageNumber);
+
+            // Animate Out Current
+            gsap.to(current, {
+                duration: 0.8,
+                opacity: 0,
+                y: -50,
+                scale: 0.9,
+                ease: "power2.inOut",
+                onComplete: () => {
+                    current.classList.remove('active');
+                    current.style.visibility = 'hidden';
+                    
+                    // Animate In Next
+                    next.classList.add('active');
+                    gsap.fromTo(next, 
+                        { opacity: 0, y: 50, scale: 1.1, visibility: 'visible' },
+                        { duration: 1, opacity: 1, y: 0, scale: 1, ease: "back.out(1.7)" }
+                    );
+                }
+            });
+        }
+
+        // 3. INTERACTIVE ELEMENTS
+
+        // Page 4: Reveal
+        function revealMessage() {
+            document.getElementById('blur-layer').style.opacity = '0';
+        }
+
+        // Page 6: Candle
+        function blowCandle() {
+            const flame = document.getElementById('flame');
+            const btn = document.getElementById('btn-after-cake');
+            
+            if (!flame.classList.contains('out')) {
+                // Animate Flame Out
+                flame.classList.add('out');
+                
+                // Show Smoke (Simple Text Element)
+                const smoke = document.createElement('div');
+                smoke.innerText = "💨";
+                smoke.style.position = 'absolute';
+                smoke.style.top = '-50px';
+                smoke.style.left = '50%';
+                smoke.style.fontSize = '2rem';
+                smoke.style.transform = 'translateX(-50%)';
+                document.querySelector('.cake-container').appendChild(smoke);
+                
+                gsap.to(smoke, { y: -100, opacity: 0, duration: 2 });
+                
+                // Show Next Button
+                gsap.to(btn, { opacity: 1, pointerEvents: 'all', duration: 1, delay: 0.5 });
+            }
+        }
+
+        // 4. THREE.JS BACKGROUND (The "Cute Dark Romance" Atmosphere)
+        // Setup Scene
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true }); // Transparent background
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // Create Particles
+        const particlesGeometry = new THREE.BufferGeometry();
+        const particlesCount = 700;
+        const posArray = new Float32Array(particlesCount * 3);
+
+        for(let i = 0; i < particlesCount * 3; i++) {
+            // Random spread
+            posArray[i] = (Math.random() - 0.5) * 15;
+        }
+
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+
+        // Particle Material (Glowing Pink Hearts/Dots)
+        const material = new THREE.PointsMaterial({
+            size: 0.04,
+            color: 0xff4d6d, // Neon Pink
+            transparent: true,
+            opacity: 0.8,
+            blending: THREE.AdditiveBlending
+        });
+
+        const particlesMesh = new THREE.Points(particlesGeometry, material);
+        scene.add(particlesMesh);
+        camera.position.z = 3;
+
+        // Interaction Handling
+        let mouseX = 0;
+        let mouseY = 0;
+
+        document.addEventListener('mousemove', (event) => {
+            mouseX = event.clientX / window.innerWidth - 0.5;
+            mouseY = event.clientY / window.innerHeight - 0.5;
+        });
+
+        // Animation Loop
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsedTime = clock.getElapsedTime();
+
+            // Rotate entire system
+            particlesMesh.rotation.y = elapsedTime * 0.05;
+            
+            // Mouse Interaction Parallax
+            particlesMesh.rotation.x += 0.05 * (mouseY - particlesMesh.rotation.x);
+            particlesMesh.rotation.y += 0.05 * (mouseX - particlesMesh.rotation.y);
+
+            // Breathing/Pulsing Effect
+            particlesMesh.scale.x = 1 + Math.sin(elapsedTime * 0.5) * 0.05;
+            particlesMesh.scale.y = 1 + Math.sin(elapsedTime * 0.5) * 0.05;
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // Handle Window Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
